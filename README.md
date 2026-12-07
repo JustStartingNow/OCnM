@@ -101,7 +101,7 @@ right build for your computer, checks it, and puts it in your home folder (no ad
 ## Update
 
 - **Linux and macOS:** run the install line again.
-- **Windows:** download the new zip, close OCnM (right-click its tray icon → *Quit*), and replace `ocnm.exe`.
+- **Windows:** download the new zip, close OCnM (right-click its tray icon → *Quit*), and replace the files in the OCnM folder with the ones from the new zip.
 
 Your slices and settings are kept.
 

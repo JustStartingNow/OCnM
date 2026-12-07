@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+- **Starts about 12× faster and uses less memory.** OCnM is now compiled ahead of time to a native program
+  (.NET NativeAOT) instead of a single file that carries the .NET runtime. Measured on Linux (Niri, Ryzen 5 5600):
+  from launch to the donut on screen goes from about 990 ms to about 80 ms, `ocnm --toggle` (what your keyboard
+  shortcut runs) from about 90 ms to about 8 ms, and memory while hidden from about 116 MB to about 49 MB.
+- The download is smaller (Linux: 42 MB → 16 MB) but is now a few files: the program plus the Skia and HarfBuzz
+  libraries it draws with. Keep them together. The installer puts them in `~/.local/lib/ocnm` and links
+  `~/.local/bin/ocnm` to the program; on Windows, extract the whole zip into one folder as before.
+
 ## 1.2.1
 
 - **Niri: the first donut after login opens on the workspace you're on.** Before, when OCnM was started hidden at

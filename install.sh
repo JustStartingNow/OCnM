@@ -6,7 +6,8 @@
 #   ... | sh -s -- --uninstall           remove it again (settings are kept)
 #
 # Downloads the right build from GitHub Releases, checks its SHA-256, and installs it for the current user
-# (no root needed): ~/.local/bin/ocnm, plus a launcher entry and icon on Linux.
+# (no root needed): the app in ~/.local/lib/ocnm (the executable plus the native libraries it loads), a link to it at
+# ~/.local/bin/ocnm, and on Linux a launcher entry and icon.
 #
 # Environment: OCNM_PREFIX (default ~/.local), OCNM_VERSION (default latest), OCNM_REPO (default JustStartingNow/OCnM),
 # OCNM_BASE_URL (download from this URL instead of GitHub; used for testing).
@@ -44,6 +45,7 @@ while [ $# -gt 0 ]; do
 done
 
 BIN_DIR="$PREFIX/bin"
+LIB_DIR="$PREFIX/lib/ocnm"
 APP_DIR="$PREFIX/share/applications"
 ICON_DIR="$PREFIX/share/icons/hicolor/scalable/apps"
 
@@ -59,6 +61,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
     "$BIN_DIR/ocnm" --quit >/dev/null 2>&1 || true
   fi
   rm -f "$BIN_DIR/ocnm" "$APP_DIR/ocnm.desktop" "$ICON_DIR/ocnm.svg"
+  rm -rf "$LIB_DIR"
   say "OCnM removed. Your settings are still in ~/.config/ocnm (delete that folder to remove them too)."
   say "Also remove any keybind or autostart line you added for it."
   exit 0
@@ -117,13 +120,23 @@ if [ -x "$BIN_DIR/ocnm" ]; then
   "$BIN_DIR/ocnm" --quit >/dev/null 2>&1 || true
 fi
 
-mkdir -p "$BIN_DIR"
-install -m 755 "$TMP/ocnm" "$BIN_DIR/ocnm"
+# The executable loads its native libraries (Skia, HarfBuzz) from its own folder, so they are installed together and
+# ~/.local/bin only gets a link. Older releases were a single file; they install the same way.
+rm -rf "$LIB_DIR"
+mkdir -p "$BIN_DIR" "$LIB_DIR"
+install -m 755 "$TMP/ocnm" "$LIB_DIR/ocnm"
+for lib in "$TMP"/*.so "$TMP"/*.dylib; do
+  if [ -f "$lib" ]; then install -m 644 "$lib" "$LIB_DIR/"; fi
+done
+rm -f "$BIN_DIR/ocnm"
+ln -s "$LIB_DIR/ocnm" "$BIN_DIR/ocnm"
 
 if [ "$OS_ID" = osx ]; then
   # Downloads via curl carry no quarantine flag, but Apple Silicon still needs a signature.
-  xattr -d com.apple.quarantine "$BIN_DIR/ocnm" >/dev/null 2>&1 || true
-  codesign --force --sign - "$BIN_DIR/ocnm" >/dev/null 2>&1 || say "note: could not sign the binary; if macOS refuses to run it, run: codesign --force --sign - $BIN_DIR/ocnm"
+  for f in "$LIB_DIR"/*; do
+    xattr -d com.apple.quarantine "$f" >/dev/null 2>&1 || true
+    codesign --force --sign - "$f" >/dev/null 2>&1 || say "note: could not sign $f; if macOS refuses to run OCnM, run: codesign --force --sign - $f"
+  done
 else
   mkdir -p "$APP_DIR" "$ICON_DIR"
   # Point the launcher at the installed binary, so it works even when ~/.local/bin is not on the desktop's PATH.

@@ -59,10 +59,19 @@ Install the **.NET 10 SDK**:
 | Windows | `winget install Microsoft.DotNet.SDK.10` |
 | macOS | `brew install --cask dotnet-sdk` |
 
-Then, in the project folder, publish for the target you need:
+OCnM is compiled ahead of time to a native executable (NativeAOT), which also needs the platform's C toolchain:
+
+| OS | Also install |
+|---|---|
+| Linux | `clang` and the zlib headers (Arch: `sudo pacman -S clang zlib`; Fedora: `sudo dnf install clang zlib-devel`; Ubuntu/Debian: `sudo apt install clang zlib1g-dev`) |
+| Windows | Visual Studio 2022 (or its Build Tools) with *Desktop development with C++* |
+| macOS | Xcode command line tools (`xcode-select --install`) |
+
+Then, in the project folder, publish for the target you need. Build on the OS you are targeting: NativeAOT does not
+cross-compile between operating systems.
 
 ```bash
-dotnet publish src/OCnM.App -c Release -r <RID> --self-contained -p:PublishSingleFile=true -o publish/<RID>
+dotnet publish src/OCnM.App -c Release -r <RID> -o publish/<RID>
 ```
 
 | Target | `<RID>` | Output |
@@ -74,7 +83,9 @@ dotnet publish src/OCnM.App -c Release -r <RID> --self-contained -p:PublishSingl
 | macOS, Apple Silicon | `osx-arm64` | `publish/osx-arm64/ocnm` |
 | macOS, Intel | `osx-x64` | `publish/osx-x64/ocnm` |
 
-Each binary is a single file of about 50 MB. All six targets build. Only `linux-x64` has been run so far
+The output folder holds the executable (about 24 MB) and the native libraries it loads: `libSkiaSharp` and
+`libHarfBuzzSharp` (`.so`, `.dylib` or `.dll`), and on Windows also `av_libglesv2.dll`. Keep them in the same folder as
+the executable. `ocnm.dbg` / `*.pdb` are debug symbols and are not needed. Only `linux-x64` has been run so far
 (see *Platform support*).
 
 ### Linux
@@ -82,7 +93,9 @@ Each binary is a single file of about 50 MB. All six targets build. Only `linux-
 **1. Install for your user** (no root needed):
 
 ```bash
-install -Dm755 publish/linux-x64/ocnm ~/.local/bin/ocnm
+install -Dm755 publish/linux-x64/ocnm ~/.local/lib/ocnm/ocnm
+install -m644 publish/linux-x64/*.so ~/.local/lib/ocnm/
+mkdir -p ~/.local/bin && ln -sf ~/.local/lib/ocnm/ocnm ~/.local/bin/ocnm
 install -Dm644 packaging/linux/ocnm.desktop ~/.local/share/applications/ocnm.desktop
 install -Dm644 packaging/ocnm.svg ~/.local/share/icons/hicolor/scalable/apps/ocnm.svg
 update-desktop-database ~/.local/share/applications 2>/dev/null || true
@@ -127,6 +140,7 @@ the launcher instead.
 
 ```bash
 ocnm --quit
+rm -r ~/.local/lib/ocnm
 rm ~/.local/bin/ocnm ~/.local/share/applications/ocnm.desktop \
    ~/.local/share/icons/hicolor/scalable/apps/ocnm.svg ~/.config/autostart/ocnm.desktop
 rm -r ~/.config/ocnm        # settings and log (optional)
@@ -136,12 +150,12 @@ Also remove any keybind / `spawn-at-startup` lines you added to your compositor 
 
 ### Windows 10 / 11
 
-**1. Install for your user.** Run in PowerShell from the project folder, or copy `ocnm.exe` from a Linux build first:
+**1. Install for your user.** Run in PowerShell from the project folder, after publishing `win-x64` on Windows:
 
 ```powershell
 $dir = "$env:LOCALAPPDATA\Programs\OCnM"
 New-Item -ItemType Directory -Force $dir | Out-Null
-Copy-Item .\publish\win-x64\ocnm.exe $dir
+Copy-Item .\publish\win-x64\*.exe, .\publish\win-x64\*.dll $dir
 
 # Start Menu shortcut
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\OCnM.lnk")
@@ -178,12 +192,17 @@ There is no `.app` bundle yet; OCnM runs as a command-line-launched binary.
 
 ```bash
 # Apple Silicon: osx-arm64 · Intel: osx-x64
-dotnet publish src/OCnM.App -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=true -o publish/osx-arm64
+dotnet publish src/OCnM.App -c Release -r osx-arm64 -o publish/osx-arm64
 
-sudo install -m755 publish/osx-arm64/ocnm /usr/local/bin/ocnm
-# A binary built on another machine is unsigned: sign it ad hoc and clear the quarantine flag.
-sudo codesign --force --sign - /usr/local/bin/ocnm
-sudo xattr -d com.apple.quarantine /usr/local/bin/ocnm 2>/dev/null || true
+sudo mkdir -p /usr/local/lib/ocnm
+sudo install -m755 publish/osx-arm64/ocnm /usr/local/lib/ocnm/ocnm
+sudo install -m644 publish/osx-arm64/*.dylib /usr/local/lib/ocnm/
+sudo ln -sf /usr/local/lib/ocnm/ocnm /usr/local/bin/ocnm
+# Files built on another machine are unsigned: sign them ad hoc and clear the quarantine flag.
+for f in /usr/local/lib/ocnm/*; do
+  sudo codesign --force --sign - "$f"
+  sudo xattr -d com.apple.quarantine "$f" 2>/dev/null || true
+done
 
 ocnm --hide &      # starts in the background; then:
 ocnm --toggle
@@ -192,12 +211,12 @@ ocnm --toggle
 - To get a global key, bind `ocnm --toggle` with a launcher (Raycast, Alfred, Hammerspoon, BetterTouchTool).
   OCnM's own global hotkey is not implemented on macOS.
 - **Start at login** in Settings writes `~/Library/LaunchAgents/app.ocnm.plist`.
-- To uninstall: `ocnm --quit`, then remove `/usr/local/bin/ocnm`, `~/Library/LaunchAgents/app.ocnm.plist` and
+- To uninstall: `ocnm --quit`, then remove `/usr/local/bin/ocnm`, `/usr/local/lib/ocnm`, `~/Library/LaunchAgents/app.ocnm.plist` and
   `~/Library/Application Support/OCnM`.
 
 ### Updating
 
-With the one-command installer, just run it again. Otherwise quit the running copy (`ocnm --quit`, or *Quit* in the tray), replace the binary with a newly published one, and
+With the one-command installer, just run it again. Otherwise quit the running copy (`ocnm --quit`, or *Quit* in the tray), replace the program files with newly published ones, and
 start it again. Settings live in the config file (see below) and are kept.
 
 ### Upgrading from Slotty
@@ -220,7 +239,9 @@ dotnet test
 dotnet run --project src/OCnM.App
 ```
 
-The project file turns on native-library self-extraction, compression and no symbols for single-file publishes.
+`dotnet build`, `dotnet test` and `dotnet run` use the normal JIT runtime; only `dotnet publish` compiles ahead of
+time. The AOT analyzers run during every build, so code that would break the native build fails as a warning
+(an error here) right away; CI also publishes a NativeAOT build on Linux.
 
 ## Command line
 
@@ -257,7 +278,7 @@ Exit codes: 0 = OK, 1 = an instance exists but isn't answering, 2 = bad argument
 **What was tested.** Everything Linux/Wayland was exercised on CachyOS + Niri 26.04 with Dolphin: both backends,
 transparency, IPC commands, keys 1–9 and Esc, context menu, color, rename, drop-to-assign, copy, auto-rename,
 the *Ask* prompt with Replace, Undo, the portal folder picker, tray registration with Noctalia, and the published
-single-file binary. The Windows code (Win32 hotkey, cursor, registry autostart, named pipe) compiles and
+NativeAOT build. The Windows code (Win32 hotkey, cursor, registry autostart, named pipe) compiles and
 cross-publishes, and the named-pipe channel shares tests with the socket channel, but it **has not been run on
 Windows** yet. The same goes for the X11-session hotkey and cursor placement, and for macOS.
 
