@@ -7,12 +7,13 @@ namespace OCnM.App.Platform;
 
 /// <summary>
 /// Opens folders in the system file manager: File Explorer on Windows, Finder on macOS, xdg-open elsewhere.
-/// With <c>preferNewTab</c>, Linux asks an open Dolphin window for a tab, and Windows goes through the shell so that
-/// Windows 11's "open external folders in a new tab" option applies. Anything else opens a new window.
+/// With <c>preferNewTab</c>, Linux asks an open Dolphin window for a tab. Windows 11 opens a tab in the Explorer window
+/// that is already open (see ExplorerTabs), or else goes through the shell so that Windows 11's "open external folders
+/// in a new tab" option applies. Anything else opens a new window.
 /// </summary>
 public sealed class SystemFolderOpener : IFolderOpener
 {
-    public async Task<string?> OpenFolderAsync(string path, bool preferNewTab)
+    public async Task<string?> OpenFolderAsync(string path, bool preferNewTab, bool tabsOnOlderWindows = false)
     {
         if (!Directory.Exists(path))
             return $"The folder no longer exists: {path}";
@@ -21,8 +22,13 @@ public sealed class SystemFolderOpener : IFolderOpener
         {
             if (OperatingSystem.IsLinux() && await DolphinTabs.TryOpenInTabAsync(path).ConfigureAwait(false))
                 return null;
-            if (OperatingSystem.IsWindows() && TryShellOpen(path))
-                return null;
+            if (OperatingSystem.IsWindows())
+            {
+                if (await Windows.ExplorerTabs.TryOpenInTabAsync(path, tabsOnOlderWindows).ConfigureAwait(false))
+                    return null;
+                if (TryShellOpen(path))
+                    return null;
+            }
         }
 
         var program = OperatingSystem.IsWindows() ? "explorer.exe" : OperatingSystem.IsMacOS() ? "open" : "xdg-open";

@@ -139,6 +139,7 @@ public sealed class ConfigStore
             w.WriteBoolean("showTrayIcon", s.ShowTrayIcon);
             w.WriteBoolean("reduceMotion", s.ReduceMotion);
             w.WriteBoolean("openFoldersInTabs", s.OpenFoldersInTabs);
+            w.WriteBoolean("tabsOnOlderWindows", s.TabsOnOlderWindows);
             w.WriteString("linuxBackend", EnumToJson(s.LinuxBackend));
             w.WriteEndObject();
 
@@ -218,6 +219,7 @@ public sealed class ConfigStore
             ShowTrayIcon = ReadBool(e, "showTrayIcon") ?? d.ShowTrayIcon,
             ReduceMotion = ReadBool(e, "reduceMotion") ?? d.ReduceMotion,
             OpenFoldersInTabs = ReadBool(e, "openFoldersInTabs") ?? d.OpenFoldersInTabs,
+            TabsOnOlderWindows = ReadBool(e, "tabsOnOlderWindows") ?? d.TabsOnOlderWindows,
             LinuxBackend = ReadEnum(e, "linuxBackend", d.LinuxBackend),
         };
     }

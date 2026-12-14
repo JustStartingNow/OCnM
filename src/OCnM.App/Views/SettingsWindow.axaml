@@ -290,7 +290,9 @@
             <TextBlock Grid.Row="6" Classes="label" Text="Opening folders" />
             <StackPanel Grid.Row="6" Grid.Column="1" Spacing="4">
               <CheckBox IsChecked="{Binding OpenFoldersInTabs}" Content="Open folders in a new tab of an open file manager window" />
-              <TextBlock Classes="help" Text="Works with Dolphin on Linux, and with File Explorer on Windows 11 when its option to open external folders in a new tab is on. Otherwise, or when no window is open, a new window opens." />
+              <TextBlock Classes="help" Text="Works with Dolphin on Linux and with File Explorer on Windows 11. When no window is open, or the file manager has no tabs, a new window opens." />
+              <CheckBox IsChecked="{Binding TabsOnOlderWindows}" IsEnabled="{Binding OpenFoldersInTabs}" Content="Windows: my File Explorer has tabs (older Windows with a tab add-on)" />
+              <TextBlock Classes="help" Text="Windows 11 is detected automatically. Turn this on only if an older Windows has Explorer tabs through an add-on such as QTTabBar or Clover." />
             </StackPanel>
           </Grid>
         </Border>

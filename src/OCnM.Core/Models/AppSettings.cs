@@ -33,6 +33,12 @@ public sealed record AppSettings
     /// </summary>
     public bool OpenFoldersInTabs { get; init; } = true;
 
+    /// <summary>
+    /// Windows only. File Explorer tabs are detected on Windows 11 22H2 or newer. Turn this on if your older Windows
+    /// has Explorer tabs too (for example through an add-on such as QTTabBar or Clover), so tabs are tried there as well.
+    /// </summary>
+    public bool TabsOnOlderWindows { get; init; }
+
     /// <summary>Turns off the donut's open/close and hover animations (also follows the OS setting where detectable).</summary>
     public bool ReduceMotion { get; init; }
 

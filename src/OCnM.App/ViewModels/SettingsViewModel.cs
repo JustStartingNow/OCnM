@@ -58,6 +58,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _openFoldersInTabs;
 
     [ObservableProperty]
+    private bool _tabsOnOlderWindows;
+
+    [ObservableProperty]
     private string? _statusMessage;
 
     [ObservableProperty]
@@ -115,6 +118,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShowTrayIcon = s.ShowTrayIcon;
         ReduceMotion = s.ReduceMotion;
         OpenFoldersInTabs = s.OpenFoldersInTabs;
+        TabsOnOlderWindows = s.TabsOnOlderWindows;
 
         Rows.Clear();
         foreach (var slice in config.Slices)
@@ -211,6 +215,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             ShowTrayIcon = ShowTrayIcon,
             ReduceMotion = ReduceMotion,
             OpenFoldersInTabs = OpenFoldersInTabs,
+            TabsOnOlderWindows = TabsOnOlderWindows,
             LaunchAtLogin = LaunchAtLogin,
         };
 

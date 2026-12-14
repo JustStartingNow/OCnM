@@ -395,6 +395,7 @@ A single JSON file:
     "showTrayIcon": true,
     "reduceMotion": false,
     "openFoldersInTabs": true,
+    "tabsOnOlderWindows": false,
     "linuxBackend": "auto"
   },
   "slices": [

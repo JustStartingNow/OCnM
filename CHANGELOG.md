@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- **Windows: open folders in a tab of the File Explorer window that is already open** (Windows 11 22H2 or newer,
+  detected automatically). On an older Windows with an Explorer tab add-on, turn on *Settings → Opening folders →
+  my File Explorer has tabs*.
+
 ## 1.3.0
 
 - **Starts about 12× faster and uses less memory.** OCnM is now compiled ahead of time to a native program

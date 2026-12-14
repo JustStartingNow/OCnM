@@ -151,7 +151,8 @@ public sealed partial class DonutViewModel : ObservableObject
             Toast.Show(ToastKind.Error, slice.State == DonutSliceState.Empty ? "This slice has no folder yet." : "The folder no longer exists.", slice.Path);
             return;
         }
-        var error = await _folderOpener.OpenFolderAsync(slice.Path!, _config.Current.Settings.OpenFoldersInTabs);
+        var settings = _config.Current.Settings;
+        var error = await _folderOpener.OpenFolderAsync(slice.Path!, settings.OpenFoldersInTabs, settings.TabsOnOlderWindows);
         if (error is not null)
         {
             Toast.Show(ToastKind.Error, "Could not open the folder.", error);

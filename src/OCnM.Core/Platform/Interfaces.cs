@@ -17,7 +17,8 @@ public interface IFolderOpener
 {
     /// <param name="preferNewTab">Open as a tab of an already open file manager window when that is possible.</param>
     /// <returns>Null on success, otherwise a user-facing error.</returns>
-    Task<string?> OpenFolderAsync(string path, bool preferNewTab);
+    /// <param name="tabsOnOlderWindows">Windows only: also try tabs on a Windows older than 11 22H2 (Explorer add-on with tabs).</param>
+    Task<string?> OpenFolderAsync(string path, bool preferNewTab, bool tabsOnOlderWindows = false);
 }
 
 /// <summary>Start-at-login registration.</summary>
